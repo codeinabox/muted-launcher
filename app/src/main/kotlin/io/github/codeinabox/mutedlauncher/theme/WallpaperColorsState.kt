@@ -19,6 +19,11 @@ import androidx.compose.ui.platform.LocalContext
 private fun WallpaperColors?.supportsDarkText(): Boolean? =
     this?.let { (it.colorHints and WallpaperColors.HINT_SUPPORTS_DARK_TEXT) != 0 }
 
+private fun WallpaperColors?.primaryColor(): Int? {
+  val argb = this?.primaryColor?.toArgb() ?: return null
+  return argb.takeIf { it != 0 }
+}
+
 private fun Context.systemPalette(): PaletteTones? =
     try {
       PaletteTones(
@@ -38,12 +43,18 @@ fun rememberWallpaperTextColors(): State<TextColors> {
         wallpaperManager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM).supportsDarkText()
     )
   }
+  var primaryColor by remember {
+    mutableStateOf(
+        wallpaperManager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM).primaryColor()
+    )
+  }
   var palette by remember { mutableStateOf(context.systemPalette()) }
 
   DisposableEffect(wallpaperManager, context) {
     val listener = WallpaperManager.OnColorsChangedListener { colors, which ->
       if (which and WallpaperManager.FLAG_SYSTEM != 0) {
         supportsDarkText = colors.supportsDarkText()
+        primaryColor = colors.primaryColor()
         palette = context.systemPalette()
       }
     }
@@ -51,5 +62,5 @@ fun rememberWallpaperTextColors(): State<TextColors> {
     onDispose { wallpaperManager.removeOnColorsChangedListener(listener) }
   }
 
-  return remember { derivedStateOf { selectTextColors(supportsDarkText, palette) } }
+  return remember { derivedStateOf { selectTextColors(supportsDarkText, primaryColor, palette) } }
 }
