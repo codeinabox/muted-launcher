@@ -44,9 +44,7 @@ fun rememberWallpaperTextColors(): State<TextColors> {
     )
   }
   var primaryColor by remember {
-    mutableStateOf(
-        wallpaperManager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM).primaryColor()
-    )
+    mutableStateOf(wallpaperManager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM).primaryColor())
   }
   var palette by remember { mutableStateOf(context.systemPalette()) }
 
