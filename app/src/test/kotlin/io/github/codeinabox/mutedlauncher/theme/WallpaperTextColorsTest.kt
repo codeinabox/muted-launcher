@@ -9,10 +9,11 @@ class WallpaperTextColorsTest {
   private val palette = PaletteTones(light = 0xFFD7E3FF.toInt(), dark = 0xFF001B3E.toInt())
 
   // Colors pinned by the wallpaper-text-polarity spec scenarios.
-  private val lightGray =
-      0xFFCCD3DB.toInt() // RGB (204, 211, 219), luminance ≈ 0.65, saturation ≈ 0.17
+  private val lightGray = 0xFFCCD3DB.toInt() // RGB (204, 211, 219), luminance ≈ 0.65
   private val darkGray = 0xFF282D37.toInt() // RGB (40, 45, 55)
-  private val saturatedLight = 0xFFE6C878.toInt() // RGB (230, 200, 120), saturation ≈ 0.69
+  private val saturatedLight = 0xFFE6C878.toInt() // RGB (230, 200, 120), luminance ≈ 0.59
+  private val saturatedOrange = 0xFFBE6A.toInt() // RGB (255, 190, 106), luminance ≈ 0.59
+  private val grayGradient = 0xFFB7C2CB.toInt() // RGB (183, 194, 203), luminance ≈ 0.53
 
   @Test
   fun darkTextHintUsesDarkTone() {
@@ -93,13 +94,27 @@ class WallpaperTextColorsTest {
   }
 
   @Test
-  fun saturatedLightPrimaryColorDoesNotOverride() {
-    // Spec: clearly light but strongly saturated primary (RGB 230, 200, 120)
-    assertTrue(relativeLuminance(saturatedLight) >= LIGHT_PRIMARY_LUMINANCE)
+  fun saturatedMidLuminancePrimaryOverridesWithoutTheHint() {
+    // Spec: saturated mid-luminance primary still gets dark text (RGB 230, 200, 120)
     val result =
         selectTextColors(supportsDarkText = false, primaryColor = saturatedLight, palette = palette)
-    assertEquals(palette.light, result.textColor)
-    assertFalse(result.useDarkBars)
+    assertEquals(palette.dark, result.textColor)
+    assertTrue(result.useDarkBars)
+  }
+
+  @Test
+  fun saturatedOrangePrimaryOverridesWithoutTheHint() {
+    // Spec: saturated mid-luminance primary still gets dark text
+    // (RGB 255, 190, 106 — the on-device failing case in
+    // screenshots/Screenshot_20261129-104246.png)
+    val result =
+        selectTextColors(
+            supportsDarkText = false,
+            primaryColor = saturatedOrange,
+            palette = palette,
+        )
+    assertEquals(palette.dark, result.textColor)
+    assertTrue(result.useDarkBars)
   }
 
   @Test
@@ -113,24 +128,34 @@ class WallpaperTextColorsTest {
   }
 
   @Test
+  fun grayGradientPrimaryOverridesWithoutTheHint() {
+    // Spec: gray gradient whose primary sits just below any fixed lightness gate
+    // (RGB 183, 194, 203 — the on-device failing case in
+    // screenshots/Screenshot_20261130-110454.png)
+    val result =
+        selectTextColors(supportsDarkText = false, primaryColor = grayGradient, palette = palette)
+    assertEquals(palette.dark, result.textColor)
+    assertTrue(result.useDarkBars)
+  }
+
+  @Test
+  fun contrastRatioFollowsTheWcagFormula() {
+    assertEquals(21.0, contrastRatio(1.0, 0.0), 0.0)
+    assertEquals(1.0, contrastRatio(0.5, 0.5), 0.0)
+    // The gray gradient primary: dark tone contrast must beat light tone contrast.
+    val grayLuma = relativeLuminance(grayGradient)
+    assertTrue(
+        contrastRatio(grayLuma, relativeLuminance(palette.dark)) >
+            contrastRatio(grayLuma, relativeLuminance(palette.light))
+    )
+  }
+
+  @Test
   fun relativeLuminanceMatchesTheSystemFormula() {
     assertEquals(0.0, relativeLuminance(0xFF000000.toInt()), 0.0)
     assertEquals(1.0, relativeLuminance(0xFFFFFFFF.toInt()), 0.0)
     // WCAG luminance of RGB (204, 211, 219) measures 0.6454 (design.md cites the wallpaper's
     // mean of ~0.655; the primary color alone is slightly darker).
     assertEquals(0.6454, relativeLuminance(lightGray), 0.0005)
-  }
-
-  @Test
-  fun saturationMatchesColorUtilsColorToHsl() {
-    assertEquals(0.0, saturation(0xFF000000.toInt()), 0.0)
-    assertEquals(0.17, saturation(lightGray), 0.01)
-    assertEquals(0.69, saturation(saturatedLight), 0.01)
-  }
-
-  @Test
-  fun overrideGatesArePinned() {
-    assertEquals(0.55, LIGHT_PRIMARY_LUMINANCE, 0.0)
-    assertEquals(0.25, LIGHT_PRIMARY_MAX_SATURATION, 0.0)
   }
 }

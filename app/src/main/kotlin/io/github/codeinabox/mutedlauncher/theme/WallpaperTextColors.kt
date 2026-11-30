@@ -1,6 +1,5 @@
 package io.github.codeinabox.mutedlauncher.theme
 
-import kotlin.math.abs
 import kotlin.math.pow
 
 data class PaletteTones(val light: Int, val dark: Int)
@@ -8,18 +7,6 @@ data class PaletteTones(val light: Int, val dark: Int)
 data class TextColors(val textColor: Int, val useDarkBars: Boolean)
 
 val NeutralTones = PaletteTones(light = 0xFFF2F2F2.toInt(), dark = 0xFF1A1A1A.toInt())
-
-/**
- * Gate for treating a wallpaper primary color as light enough for dark text (spec:
- * wallpaper-text-polarity).
- */
-internal const val LIGHT_PRIMARY_LUMINANCE = 0.55
-
-/**
- * Saturation cap on the light-primary override, so near-neutral surfaces qualify but bright accents
- * do not.
- */
-internal const val LIGHT_PRIMARY_MAX_SATURATION = 0.25
 
 /** sRGB linearization and luminance weights per the WCAG 2.x relative-luminance formula. */
 private const val SRGB_LINEARIZATION_THRESHOLD = 0.03928
@@ -30,6 +17,9 @@ private const val SRGB_LINEARIZATION_GAMMA = 2.4
 private const val LUMINANCE_RED_WEIGHT = 0.2126
 private const val LUMINANCE_GREEN_WEIGHT = 0.7152
 private const val LUMINANCE_BLUE_WEIGHT = 0.0722
+
+/** Additive offset in the WCAG 2.x contrast-ratio formula, applied to both luminances. */
+private const val WCAG_CONTRAST_OFFSET = 0.05
 
 /**
  * WCAG relative luminance of an ARGB color (sRGB channels linearized, matching the system's hint
@@ -47,21 +37,20 @@ fun relativeLuminance(argb: Int): Double {
   return LUMINANCE_RED_WEIGHT * r + LUMINANCE_GREEN_WEIGHT * g + LUMINANCE_BLUE_WEIGHT * b
 }
 
-/** HSL saturation of an ARGB color, matching ColorUtils.colorToHSL. */
-fun saturation(argb: Int): Double {
-  val r = (argb shr 16 and 0xFF) / 255.0
-  val g = (argb shr 8 and 0xFF) / 255.0
-  val b = (argb and 0xFF) / 255.0
-  val delta = maxOf(r, g, b) - minOf(r, g, b)
-  if (delta == 0.0) return 0.0
-  val lightness = (maxOf(r, g, b) + minOf(r, g, b)) / 2
-  return delta / (1 - abs(2 * lightness - 1))
+/** WCAG contrast ratio for two relative luminances (lighter over darker, +0.05 offset). */
+internal fun contrastRatio(lumaA: Double, lumaB: Double): Double {
+  val lighter = maxOf(lumaA, lumaB)
+  val darker = minOf(lumaA, lumaB)
+  return (lighter + WCAG_CONTRAST_OFFSET) / (darker + WCAG_CONTRAST_OFFSET)
 }
 
-/** True when a primary color is clearly light: bright enough for dark text and near-neutral. */
-private fun isClearlyLight(argb: Int): Boolean =
-    relativeLuminance(argb) >= LIGHT_PRIMARY_LUMINANCE &&
-        saturation(argb) <= LIGHT_PRIMARY_MAX_SATURATION
+/**
+ * True when the dark tone's contrast against the primary color is at least the light tone's (ties
+ * resolve to dark text, per the wallpaper-text-polarity spec).
+ */
+private fun darkToneContrastsAtLeastAsWell(primaryColor: Int, tones: PaletteTones): Boolean =
+    contrastRatio(relativeLuminance(primaryColor), relativeLuminance(tones.dark)) >=
+        contrastRatio(relativeLuminance(primaryColor), relativeLuminance(tones.light))
 
 /**
  * @param supportsDarkText the wallpaper's dark-text hint, or null when the system reports no
@@ -79,9 +68,12 @@ fun selectTextColors(
     return TextColors(NeutralTones.light, useDarkBars = false)
   }
   val tones = palette ?: NeutralTones
-  // Mid-luminance wallpapers get no hint even when they are clearly light (e.g. RGB 204,211,219
-  // measures ~0.65 against the system's 0.70 hint threshold); the primary colour recovers those.
-  val darkText = supportsDarkText || (primaryColor != null && isClearlyLight(primaryColor))
+  // Hintless wallpapers (mid-luminance, gradients) get whichever tone contrasts more against the
+  // reported primary colour — no fixed lightness gate, since any threshold rides a boundary on
+  // some wallpaper (e.g. the gray gradient whose primary measures ~0.53 luminance).
+  val darkText =
+      supportsDarkText ||
+          (primaryColor != null && darkToneContrastsAtLeastAsWell(primaryColor, tones))
   return if (darkText) {
     TextColors(tones.dark, useDarkBars = true)
   } else {
