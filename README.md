@@ -8,7 +8,7 @@ A minimal Android home screen app. It shows an alphabetical, text-only list of y
 
 - Alphabetical, text-only app list — no icons and no clutter
 - Apps drawn directly over the system wallpaper, sorted case-insensitively with locale-aware collation
-- Text colour derived from the system's wallpaper palette, with dark or light text chosen from the wallpaper's colour hints, drawn with a crisp contrasting outline for readability
+- Text colour derived from the system's wallpaper palette, with dark or light text chosen from the wallpaper's colour hints, drawn with a crisp contrasting outline for readability. When no hint is reported, the text tone with the higher worst-case contrast across the reported colours wins; if the reported colours contradict each other (a light primary paired with a near-black swatch), the primary — the dominant colour — decides. Live-wallpaper apps that report their own palette, such as [Doodle](https://github.com/patzly/doodle-android), can also set the polarity from their own dark-text option, which the launcher always honours first
 - Duplicate app labels (e.g. two apps named "Camera") are told apart with a humanised package-name suffix, shown only when labels collide
 - Swipe right-to-left to open the device's default camera app
 - Swipe left-to-right to open the device's default contacts app
