@@ -22,6 +22,14 @@ private const val LUMINANCE_BLUE_WEIGHT = 0.0722
 private const val WCAG_CONTRAST_OFFSET = 0.05
 
 /**
+ * Maximum relative-luminance spread across the reported colors for the report to count as coherent
+ * (pinned by a test in `WallpaperTextColorsTest` so accidental retuning fails loudly). Beyond this
+ * spread the report is self-contradictory — no single tone can satisfy both a light primary and a
+ * near-black tertiary — and the primary-only verdict wins (see design.md D2 revision 4).
+ */
+internal const val REPORT_SPREAD_MAX = 0.25
+
+/**
  * WCAG relative luminance of an ARGB color (sRGB channels linearized, matching the system's hint
  * math).
  */
@@ -44,36 +52,74 @@ internal fun contrastRatio(lumaA: Double, lumaB: Double): Double {
   return (lighter + WCAG_CONTRAST_OFFSET) / (darker + WCAG_CONTRAST_OFFSET)
 }
 
+/** Spread (max − min) of the reported colors' relative luminances. */
+internal fun luminanceSpread(reportedColors: List<Int>): Double {
+  var min = Double.MAX_VALUE
+  var max = -Double.MAX_VALUE
+  for (color in reportedColors) {
+    val luma = relativeLuminance(color)
+    min = minOf(min, luma)
+    max = maxOf(max, luma)
+  }
+  return max - min
+}
+
 /**
- * True when the dark tone's contrast against the primary color is at least the light tone's (ties
- * resolve to dark text, per the wallpaper-text-polarity spec).
+ * True when the dark tone's worst-case (minimum) contrast across the reported colors is at least
+ * the light tone's (ties resolve to dark text, per the wallpaper-text-polarity spec).
  */
-private fun darkToneContrastsAtLeastAsWell(primaryColor: Int, tones: PaletteTones): Boolean =
-    contrastRatio(relativeLuminance(primaryColor), relativeLuminance(tones.dark)) >=
-        contrastRatio(relativeLuminance(primaryColor), relativeLuminance(tones.light))
+private fun darkToneContrastsAtLeastAsWell(reportedColors: List<Int>, tones: PaletteTones): Boolean {
+  val darkLuma = relativeLuminance(tones.dark)
+  val lightLuma = relativeLuminance(tones.light)
+  var darkMinimum = Double.MAX_VALUE
+  var lightMinimum = Double.MAX_VALUE
+  for (color in reportedColors) {
+    val backgroundLuma = relativeLuminance(color)
+    darkMinimum = minOf(darkMinimum, contrastRatio(backgroundLuma, darkLuma))
+    lightMinimum = minOf(lightMinimum, contrastRatio(backgroundLuma, lightLuma))
+  }
+  return darkMinimum >= lightMinimum
+}
 
 /**
  * @param supportsDarkText the wallpaper's dark-text hint, or null when the system reports no
  *   wallpaper colours
- * @param primaryColor the wallpaper's primary colour as ARGB, or null when the system reports no
- *   wallpaper colours or provides no primary colour
+ * @param reportedColors the wallpaper's non-null reported colours (primary, secondary, tertiary;
+ *   primary first, empty when the system reports no colours)
  * @param palette accent tones from the system palette, or null when unavailable
  */
 fun selectTextColors(
     supportsDarkText: Boolean?,
-    primaryColor: Int? = null,
+    reportedColors: List<Int> = emptyList(),
     palette: PaletteTones? = null,
 ): TextColors {
   if (supportsDarkText == null) {
     return TextColors(NeutralTones.light, useDarkBars = false)
   }
   val tones = palette ?: NeutralTones
-  // Hintless wallpapers (mid-luminance, gradients) get whichever tone contrasts more against the
-  // reported primary colour — no fixed lightness gate, since any threshold rides a boundary on
-  // some wallpaper (e.g. the gray gradient whose primary measures ~0.53 luminance).
+  // Hintless wallpapers (mid-luminance, gradients) get whichever tone survives their worst-case
+  // contrast across every reported colour — no fixed lightness gate, since any threshold rides a
+  // boundary on some wallpaper (e.g. gradients that straddle the dark/light tone crossover).
+  //
+  // Reported colors can be unfaithful to the rendered frame (e.g. Doodle reports its theme palette
+  // without area weighting), so a single outlier swatch can veto the primary. When the minimax
+  // winner conflicts with the primary-only verdict, a self-contradictory report (luminance spread
+  // beyond REPORT_SPREAD_MAX) defers to the primary — the color Android documents as dominant —
+  // while a coherent report keeps the minimax winner (design.md D2 revision 4).
   val darkText =
-      supportsDarkText ||
-          (primaryColor != null && darkToneContrastsAtLeastAsWell(primaryColor, tones))
+      when {
+        supportsDarkText -> true
+        reportedColors.isEmpty() -> false
+        else -> {
+          val minimaxDark = darkToneContrastsAtLeastAsWell(reportedColors, tones)
+          val primaryDark = darkToneContrastsAtLeastAsWell(listOf(reportedColors.first()), tones)
+          when {
+            minimaxDark == primaryDark -> minimaxDark
+            luminanceSpread(reportedColors) > REPORT_SPREAD_MAX -> primaryDark
+            else -> minimaxDark
+          }
+        }
+      }
   return if (darkText) {
     TextColors(tones.dark, useDarkBars = true)
   } else {
