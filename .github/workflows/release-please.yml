@@ -57,7 +57,7 @@ jobs:
         run: ./gradlew assembleRelease
 
       - name: Attach APK to release
-        uses: softprops/action-gh-release@v3.0.4
+        uses: softprops/action-gh-release@v3.0.5
         with:
           tag_name: ${{ needs.release-please.outputs.tag_name }}
           files: app/build/outputs/apk/release/*.apk
