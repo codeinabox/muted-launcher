@@ -26,10 +26,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import io.github.codeinabox.mutedlauncher.settings.ListAlignment
 import io.github.codeinabox.mutedlauncher.settings.ListFontSize
+import io.github.codeinabox.mutedlauncher.settings.ListScrim
 
 /** Settings rows offered today; grows as settings are added. */
 private val alignmentOptions = ListAlignment.entries
 private val fontSizeOptions = ListFontSize.entries
+private val scrimOptions = ListScrim.entries
 
 /**
  * The launcher's settings screen, built with Material 3 and the wallpaper-derived dynamic color
@@ -43,6 +45,8 @@ fun SettingsScreen(
     onOutlineChange: (Boolean) -> Unit,
     fontSize: ListFontSize,
     onFontSizeChange: (ListFontSize) -> Unit,
+    scrim: ListScrim,
+    onScrimChange: (ListScrim) -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
@@ -67,6 +71,8 @@ fun SettingsScreen(
         OutlineSettingRow(outlineEnabled = outlineEnabled, onOutlineChange = onOutlineChange)
         Spacer(modifier = Modifier.height(24.dp))
         FontSizeSettingRow(fontSize = fontSize, onFontSizeChange = onFontSizeChange)
+        Spacer(modifier = Modifier.height(24.dp))
+        ScrimSettingRow(scrim = scrim, onScrimChange = onScrimChange)
       }
     }
   }
@@ -136,6 +142,24 @@ private fun FontSizeSettingRow(
         options = fontSizeOptions,
         selected = fontSize,
         onSelect = onFontSizeChange,
+    )
+  }
+}
+
+/** The scrim-strength setting: a label plus one segmented choice row. */
+@Composable
+private fun ScrimSettingRow(
+    scrim: ListScrim,
+    onScrimChange: (ListScrim) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+  Column(modifier = modifier) {
+    SettingLabel(text = "Text contrast")
+    Spacer(modifier = Modifier.height(8.dp))
+    SegmentedChoiceRow(
+        options = scrimOptions,
+        selected = scrim,
+        onSelect = onScrimChange,
     )
   }
 }

@@ -1,8 +1,10 @@
 package io.github.codeinabox.mutedlauncher.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import io.github.codeinabox.mutedlauncher.apps.AppEntry
 import io.github.codeinabox.mutedlauncher.settings.ListAlignment
 import io.github.codeinabox.mutedlauncher.settings.ListFontSize
+import io.github.codeinabox.mutedlauncher.settings.ListScrim
 import io.github.codeinabox.mutedlauncher.theme.TextColors
 
 private const val OUTLINE_WIDTH_DP = 1.5f
@@ -126,7 +129,7 @@ private fun OutlinedText(
   val outlineStyle =
       remember(style, outlineColor, density) { outlineTextStyle(style, outlineColor, density) }
 
-  Box(modifier) {
+  Box(modifier = modifier) {
     BasicText(text, style = outlineStyle, maxLines = maxLines)
     BasicText(text, style = style, maxLines = maxLines)
   }
@@ -148,7 +151,7 @@ private fun EntryText(
   if (outlineEnabled) {
     OutlinedText(text, style, outlineColor, modifier, maxLines)
   } else {
-    Box(modifier) { BasicText(text, style = style, maxLines = maxLines) }
+    Box(modifier = modifier) { BasicText(text, style = style, maxLines = maxLines) }
   }
 }
 
@@ -163,28 +166,36 @@ fun AppList(
     alignment: ListAlignment = ListAlignment.Left,
     outlineEnabled: Boolean = true,
     fontSize: ListFontSize = ListFontSize.Medium,
+    scrim: ListScrim = ListScrim.Off,
     contentPadding: PaddingValues = PaddingValues(),
 ) {
   val style = entryTextStyle(textColors, alignment, fontSize)
-  val outlineColor = if (textColors.useDarkBars) Color.White else Color.Black
+  val outlineColor = inverseToneColorFor(textColors)
+  val scrimColor = scrimColorFor(textColors, scrim)
 
-  LazyColumn(modifier = modifier, contentPadding = contentPadding) {
-    items(appListRows(apps, listLoaded), key = { it.key }) { row ->
-      Box(
-          Modifier.fillMaxWidth()
-              .clickable(interactionSource = null, indication = null) {
-                if (isSettingsRow(row)) onOpenSettings() else row.app?.let(onLaunch)
-              }
-              .padding(horizontal = 24.dp, vertical = 10.dp),
-          contentAlignment = boxAlignmentFor(alignment),
-      ) {
-        EntryText(
-            text = row.text,
-            style = style,
-            outlineColor = outlineColor,
-            outlineEnabled = outlineEnabled,
-            maxLines = 1,
-        )
+  // One full-screen scrim layer behind the whole list — edge to edge, including behind the
+  // system bars — instead of per-text backgrounds; no layer at all when Off.
+  Box(
+      modifier = if (scrimColor == null) modifier else modifier.background(scrimColor),
+  ) {
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = contentPadding) {
+      items(appListRows(apps, listLoaded), key = { it.key }) { row ->
+        Box(
+            Modifier.fillMaxWidth()
+                .clickable(interactionSource = null, indication = null) {
+                  if (isSettingsRow(row)) onOpenSettings() else row.app?.let(onLaunch)
+                }
+                .padding(horizontal = 24.dp, vertical = 10.dp),
+            contentAlignment = boxAlignmentFor(alignment),
+        ) {
+          EntryText(
+              text = row.text,
+              style = style,
+              outlineColor = outlineColor,
+              outlineEnabled = outlineEnabled,
+              maxLines = 1,
+          )
+        }
       }
     }
   }
