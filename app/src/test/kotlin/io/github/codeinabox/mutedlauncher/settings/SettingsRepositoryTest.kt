@@ -165,15 +165,6 @@ class SettingsRepositoryTest {
   }
 
   @Test
-  fun fallsBackToOffOnLegacyStoredScrim() {
-    // "Strong" was a valid stored value before the strength was removed; it now falls back.
-    assertEquals(
-        ListScrim.Off,
-        appSettingsFrom(preferencesOf(scrimKey to "Strong")).scrim,
-    )
-  }
-
-  @Test
   fun fallsBackToOffOnUnknownStoredScrim() {
     assertEquals(
         ListScrim.Off,
