@@ -10,6 +10,7 @@ import io.github.codeinabox.mutedlauncher.apps.AppEntry
 import io.github.codeinabox.mutedlauncher.settings.AppSettings
 import io.github.codeinabox.mutedlauncher.settings.ListAlignment
 import io.github.codeinabox.mutedlauncher.settings.ListFontSize
+import io.github.codeinabox.mutedlauncher.settings.ListScrim
 import io.github.codeinabox.mutedlauncher.theme.TextColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -220,4 +221,54 @@ class AppListDisplayTest {
     assertEquals(listOf(16, 22, 28), sizes)
     assertEquals(sizes.toSet().size, sizes.size)
   }
+
+  @Test
+  fun inverseTonePairsDarkTextWithLightColor() {
+    // useDarkBars == true corresponds to dark text, so the inverse tone is light.
+    assertEquals(
+        Color.White,
+        inverseToneColorFor(TextColors(textColor = 0xFF1A1A1A.toInt(), useDarkBars = true)),
+    )
+  }
+
+  @Test
+  fun inverseTonePairsLightTextWithDarkColor() {
+    assertEquals(
+        Color.Black,
+        inverseToneColorFor(TextColors(textColor = 0xFFFFFFFF.toInt(), useDarkBars = false)),
+    )
+  }
+
+  @Test
+  fun scrimOffDrawsNoScrim() {
+    val textColors = TextColors(textColor = 0xFFFFFFFF.toInt(), useDarkBars = false)
+
+    assertNull(scrimColorFor(textColors, ListScrim.Off))
+  }
+
+  @Test
+  fun scrimColorInvertsTextTone() {
+    val darkText = TextColors(textColor = 0xFF1A1A1A.toInt(), useDarkBars = true)
+    val lightText = TextColors(textColor = 0xFFFFFFFF.toInt(), useDarkBars = false)
+
+    assertEquals(Color.White.alpha(0.4f), scrimColorFor(darkText, ListScrim.Medium))
+    assertEquals(Color.Black.alpha(0.4f), scrimColorFor(lightText, ListScrim.Medium))
+  }
+
+  @Test
+  fun scrimStrengthIsMonotonicallyIncreasingOpacity() {
+    val textColors = TextColors(textColor = 0xFFFFFFFF.toInt(), useDarkBars = false)
+
+    val alphas =
+        listOf(ListScrim.Subtle, ListScrim.Medium).map { scrimColorFor(textColors, it)!!.alpha }
+
+    assertTrue(alphas[0] < alphas[1])
+  }
+
+  @Test
+  fun defaultSettingsHaveNoScrim() {
+    assertEquals(ListScrim.Off, AppSettings().scrim)
+  }
+
+  private fun Color.alpha(value: Float): Color = copy(alpha = value)
 }

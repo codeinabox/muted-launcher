@@ -9,6 +9,7 @@ A minimal Android home screen app. It shows an alphabetical, text-only list of y
 - Alphabetical, text-only app list — no icons and no clutter
 - Apps drawn directly over the system wallpaper, sorted case-insensitively with locale-aware collation
 - Text colour derived from the system's wallpaper palette, with dark or light text chosen from the wallpaper's colour hints, drawn with a crisp contrasting outline for readability
+- Optional text contrast treatment over the app list (Off, Subtle, Medium), automatically taking the inverse of the text colour so entries stay legible on any wallpaper
 - Duplicate app labels (e.g. two apps named "Camera") are told apart with a humanised package-name suffix, shown only when labels collide
 - Swipe right-to-left to open the device's default camera app
 - Swipe left-to-right to open the device's default contacts app

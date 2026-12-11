@@ -19,6 +19,7 @@ class SettingsRepositoryTest {
   private val alignmentKey = stringPreferencesKey(KEY_ALIGNMENT)
   private val outlineKey = booleanPreferencesKey(KEY_OUTLINE_ENABLED)
   private val fontSizeKey = stringPreferencesKey(KEY_FONT_SIZE)
+  private val scrimKey = stringPreferencesKey(KEY_SCRIM)
 
   @Test
   fun defaultsToLeftAlignmentWhenNothingStored() {
@@ -146,6 +147,61 @@ class SettingsRepositoryTest {
       assertEquals(
           size,
           appSettingsFrom(preferencesFrom(AppSettings(fontSize = size))).fontSize,
+      )
+    }
+  }
+
+  @Test
+  fun defaultsToNoScrimWhenNothingStored() {
+    assertEquals(ListScrim.Off, appSettingsFrom(preferencesOf()).scrim)
+  }
+
+  @Test
+  fun mapsStoredScrimValueToEnum() {
+    assertEquals(
+        ListScrim.Medium,
+        appSettingsFrom(preferencesOf(scrimKey to "Medium")).scrim,
+    )
+  }
+
+  @Test
+  fun fallsBackToOffOnLegacyStoredScrim() {
+    // "Strong" was a valid stored value before the strength was removed; it now falls back.
+    assertEquals(
+        ListScrim.Off,
+        appSettingsFrom(preferencesOf(scrimKey to "Strong")).scrim,
+    )
+  }
+
+  @Test
+  fun fallsBackToOffOnUnknownStoredScrim() {
+    assertEquals(
+        ListScrim.Off,
+        appSettingsFrom(preferencesOf(scrimKey to "Fog")).scrim,
+    )
+  }
+
+  @Test
+  fun scrimSettingRoundTripsThroughRepository() = runBlocking {
+    val dataStore =
+        PreferenceDataStoreFactory.create(
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+        ) {
+          File.createTempFile("scrim-roundtrip", ".preferences_pb")
+        }
+    val repository = DataStoreSettingsRepository(dataStore)
+
+    repository.setScrim(ListScrim.Subtle)
+
+    assertEquals(ListScrim.Subtle, repository.settings.first().scrim)
+  }
+
+  @Test
+  fun roundTripPreservesEveryScrimValue() {
+    ListScrim.entries.forEach { scrim ->
+      assertEquals(
+          scrim,
+          appSettingsFrom(preferencesFrom(AppSettings(scrim = scrim))).scrim,
       )
     }
   }
