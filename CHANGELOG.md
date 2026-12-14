@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/codeinabox/muted-launcher/compare/v0.2.0...v0.3.0) (2026-12-14)
+
+
+### Features
+
+* add text contrast setting ([#35](https://github.com/codeinabox/muted-launcher/issues/35)) ([5d795df](https://github.com/codeinabox/muted-launcher/commit/5d795dffcc13457a4659c0700df7926e540ecbc5))
+
 ## [0.2.0](https://github.com/codeinabox/muted-launcher/compare/v0.1.0...v0.2.0) (2026-11-26)
 
 
