@@ -35,7 +35,7 @@ fun rememberWallpaperTextColors(): State<TextColors> {
   val wallpaperManager = remember(context) { WallpaperManager.getInstance(context) }
   var supportsDarkText by remember {
     mutableStateOf(
-        wallpaperManager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM).supportsDarkText()
+        wallpaperManager.getWallpaperColors(WallpaperManager.FLAG_SYSTEM).supportsDarkText(),
     )
   }
   var palette by remember { mutableStateOf(context.systemPalette()) }
