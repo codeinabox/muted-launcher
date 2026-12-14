@@ -31,6 +31,7 @@ import io.github.codeinabox.mutedlauncher.settings.AppSettings
 import io.github.codeinabox.mutedlauncher.settings.DataStoreSettingsRepository
 import io.github.codeinabox.mutedlauncher.settings.ListAlignment
 import io.github.codeinabox.mutedlauncher.settings.ListFontSize
+import io.github.codeinabox.mutedlauncher.settings.ListScrim
 import io.github.codeinabox.mutedlauncher.settings.settingsDataStore
 import io.github.codeinabox.mutedlauncher.theme.TextColors
 import io.github.codeinabox.mutedlauncher.theme.rememberWallpaperTextColors
@@ -82,6 +83,7 @@ private fun LauncherRoot(window: Window) {
             alignment = settings.alignment,
             outlineEnabled = settings.outlineEnabled,
             fontSize = settings.fontSize,
+            scrim = settings.scrim,
             textColors = textColors,
             onOpenSettings = { screen = Screen.Settings },
         )
@@ -94,6 +96,8 @@ private fun LauncherRoot(window: Window) {
             onOutlineChange = { enabled -> settingsRepository.setOutlineEnabled(enabled) },
             fontSize = settings.fontSize,
             onFontSizeChange = { size -> settingsRepository.setFontSize(size) },
+            scrim = settings.scrim,
+            onScrimChange = { scrim -> settingsRepository.setScrim(scrim) },
         )
   }
 }
@@ -104,6 +108,7 @@ private fun AppListScreen(
     alignment: ListAlignment,
     outlineEnabled: Boolean,
     fontSize: ListFontSize,
+    scrim: ListScrim,
     textColors: TextColors,
     onOpenSettings: () -> Unit,
 ) {
@@ -124,6 +129,7 @@ private fun AppListScreen(
         alignment = alignment,
         outlineEnabled = outlineEnabled,
         fontSize = fontSize,
+        scrim = scrim,
         modifier = Modifier.fillMaxSize(),
         contentPadding = WindowInsets.systemBars.asPaddingValues(),
     )
@@ -139,6 +145,8 @@ private fun SettingsScreenRoute(
     onOutlineChange: suspend (Boolean) -> Unit,
     fontSize: ListFontSize,
     onFontSizeChange: suspend (ListFontSize) -> Unit,
+    scrim: ListScrim,
+    onScrimChange: suspend (ListScrim) -> Unit,
 ) {
   val scope = rememberCoroutineScope()
   SettingsScreen(
@@ -148,6 +156,8 @@ private fun SettingsScreenRoute(
       onOutlineChange = { enabled -> scope.launch { onOutlineChange(enabled) } },
       fontSize = fontSize,
       onFontSizeChange = { size -> scope.launch { onFontSizeChange(size) } },
+      scrim = scrim,
+      onScrimChange = { scrim -> scope.launch { onScrimChange(scrim) } },
       modifier = Modifier.fillMaxSize(),
       contentPadding = WindowInsets.systemBars.asPaddingValues(),
   )

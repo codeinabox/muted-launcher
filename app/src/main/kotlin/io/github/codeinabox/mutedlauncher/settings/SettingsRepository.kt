@@ -20,6 +20,8 @@ interface SettingsRepository {
   suspend fun setOutlineEnabled(enabled: Boolean)
 
   suspend fun setFontSize(size: ListFontSize)
+
+  suspend fun setScrim(scrim: ListScrim)
 }
 
 /** DataStore Preferences key for [AppSettings.alignment]. */
@@ -30,6 +32,9 @@ const val KEY_OUTLINE_ENABLED = "outline_enabled"
 
 /** DataStore Preferences key for [AppSettings.fontSize]. */
 const val KEY_FONT_SIZE = "font_size"
+
+/** DataStore Preferences key for [AppSettings.scrim]. */
+const val KEY_SCRIM = "list_scrim"
 
 /**
  * Maps stored preferences to [AppSettings], defaulting to [AppSettings] when a key is absent or
@@ -46,6 +51,10 @@ internal fun appSettingsFrom(preferences: Preferences): AppSettings =
             preferences[stringPreferencesKey(KEY_FONT_SIZE)]?.let { stored ->
               ListFontSize.entries.firstOrNull { it.name == stored }
             } ?: ListFontSize.Medium,
+        scrim =
+            preferences[stringPreferencesKey(KEY_SCRIM)]?.let { stored ->
+              ListScrim.entries.firstOrNull { it.name == stored }
+            } ?: ListScrim.Off,
     )
 
 /**
@@ -56,6 +65,7 @@ internal fun preferencesFrom(settings: AppSettings): Preferences =
         stringPreferencesKey(KEY_ALIGNMENT) to settings.alignment.name,
         booleanPreferencesKey(KEY_OUTLINE_ENABLED) to settings.outlineEnabled,
         stringPreferencesKey(KEY_FONT_SIZE) to settings.fontSize.name,
+        stringPreferencesKey(KEY_SCRIM) to settings.scrim.name,
     )
 
 /**
@@ -75,6 +85,10 @@ class DataStoreSettingsRepository(private val dataStore: DataStore<Preferences>)
 
   override suspend fun setFontSize(size: ListFontSize) {
     dataStore.edit { it[stringPreferencesKey(KEY_FONT_SIZE)] = size.name }
+  }
+
+  override suspend fun setScrim(scrim: ListScrim) {
+    dataStore.edit { it[stringPreferencesKey(KEY_SCRIM)] = scrim.name }
   }
 }
 
