@@ -15,7 +15,7 @@ workflows:
     '.github/workflows/release-please.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/setup-java@v6.3.0'
-        - 'googleapis/release-please-action@v5.0.0'
+        - 'googleapis/release-please-action@v5.0.2'
         - 'gradle/actions@v6.4.1'
         - 'softprops/action-gh-release@v3.0.5'
 dependencies:
@@ -29,9 +29,9 @@ dependencies:
         commit: 'sha1-d1374f8ac74474200d16ef8ecee22c7ae7a51880'
         owner_id: 44036562
         repo_id: 196057608
-    'googleapis/release-please-action@v5.0.0':
-        ref: 'v5.0.0'
-        commit: 'sha1-45996ed1f6d02564a971a2fa1b5860e934307cf7'
+    'googleapis/release-please-action@v5.0.2':
+        ref: 'v5.0.2'
+        commit: 'sha1-668c1de704f17c706ec89857d41bc761a4835d9a'
         owner_id: 16785467
         repo_id: 262236530
     'gradle/actions@v6.4.1':
